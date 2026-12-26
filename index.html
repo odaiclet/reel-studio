@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f6e9d9">
+  <title>Reel Studio</title>
+  <meta name="author" content="Odaiclet">
+  <link rel="stylesheet" href="/styles.css">
+  <link rel="stylesheet" href="/thumbnails.css">
+  <link rel="stylesheet" href="/photo-editor.css">
+  <script type="module" src="/app.mjs"></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="shell bar">
+      <a class="brand" href="#discover"><span class="brand-icon" aria-hidden="true">↗</span> <span id="studio-name">Reel Studio</span></a>
+      <nav aria-label="Workspace" data-ui-label="Workspace">
+        <a href="#discover" data-ui="Discover">Discover</a><a href="#library"><span data-ui="Saved reels">Saved reels</span> <span id="count"></span></a><a href="#plan" data-ui="Weekly plan">Weekly plan</a><a href="#thumbnails" data-ui="Thumbnails">Thumbnails</a>
+      </nav>
+      <div class="header-actions">
+        <select id="ui-language" aria-label="Interface language" data-ui-label="Interface language">
+          <option value="en" lang="en">English</option>
+          <option value="es" lang="es">Español</option>
+        </select>
+        <button class="button primary" data-action="add" data-ui="＋ Save a reel">＋ Save a reel</button>
+      </div>
+    </div>
+  </header>
+  <main class="shell" id="workspace"></main>
+  <dialog id="editor" aria-labelledby="editor-title"></dialog>
+  <div id="notice" role="status" aria-live="polite"></div>
+  <footer class="shell footer"><span lang="en">Created by <a href="https://www.instagram.com/odaiclet/" target="_blank" rel="noopener noreferrer">Odaiclet</a></span><span data-ui="Private workspace · data saved in this browser">Private workspace · data saved in this browser</span></footer>
+</body>
+</html>
