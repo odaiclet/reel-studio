@@ -2,6 +2,12 @@
 
 [Español](#español) · [English](#english) · [Changelog](CHANGELOG.md) · [Release guide](RELEASING.md)
 
+![Plan semanal con tres ideas de cocina y su estado de grabación · Weekly plan with three cooking ideas and their filming status](docs/screenshots/weekly-plan.png)
+
+| Guion · Script prompt | Portada · Cover editor |
+| :---: | :---: |
+| [![De una idea a un prompt de guion · Turn a Reel idea into a script prompt](docs/screenshots/script-prompt.png)](docs/screenshots/script-prompt.png) | [![Vista previa de una portada con título y stickers · Cover preview with a title and stickers](docs/screenshots/cover-editor.png)](docs/screenshots/cover-editor.png) |
+
 ## Español
 
 Investiga Reels, guarda tus ideas, planifica la semana y diseña portadas de 1080 × 1920. El estudio funciona en tu navegador con un servidor local. Puedes empezar sin cuenta ni claves de API.
