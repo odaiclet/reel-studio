@@ -1,32 +1,10 @@
-export const pillars = ['Series', 'Tutorial', 'Opinion', 'News'];
-const previousPillars = ['Mi Equipo de IA', 'Hazlo tú', 'Opinión de AI nerd', 'Acaba de salir'];
-export const currentPillar = value => pillars[previousPillars.indexOf(value)] ?? value;
+import { analysis, currentPillar, pillars, reelURL } from '../library/reels.mjs';
+
 export const slots = [[1, 'Tuesday'], [3, 'Thursday'], [5, 'Saturday']];
-export const formats = ['Tutorial', 'Series', 'Opinion', 'Tool test', 'Before / after'];
-export const languages = ['Spanish', 'English', 'Bilingual', 'Unknown'];
 export const scriptLengths = ['15–25 seconds', '30–45 seconds', '45–60 seconds', '60–90 seconds'];
 export const scriptLanguages = ['Spanish + English subtitles', 'English + Spanish subtitles'];
 
-export function reelURL(value) {
-  try {
-    const url = new URL(value);
-    if (url.protocol !== 'https:' || !['instagram.com', 'www.instagram.com', 'm.instagram.com'].includes(url.hostname)) return '';
-    const match = url.pathname.match(/^\/(?:reel|reels|p)\/([\w-]+)\/?$/);
-    return match ? `https://www.instagram.com/${url.pathname.startsWith('/p/') ? 'p' : 'reel'}/${match[1]}/` : '';
-  } catch {
-    return '';
-  }
-}
-
-export function reelKey(url) {
-  return reelURL(url).split('/').at(-2);
-}
-
-export function analysis(reel) {
-  const rate = reel.views > 0 && reel.likes != null && reel.comments != null
-    ? (reel.likes + reel.comments) / reel.views : null;
-  return { rate };
-}
+export const blankPlan = () => slots.map((_, i) => ({ pillar: pillars[i], status: 'Draft' }));
 
 const ideas = [
   'Show a before-and-after and explain one change that made a difference.',

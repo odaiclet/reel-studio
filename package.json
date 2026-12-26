@@ -4,7 +4,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "start": "node --env-file-if-exists=.env server.mjs",
+    "start": "node --env-file-if-exists=.env server/index.mjs",
     "check": "node --test"
   },
   "engines": { "node": ">=22.13.0" }

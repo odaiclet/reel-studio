@@ -1,4 +1,4 @@
-import { t } from './i18n.mjs';
+import { t } from '../shared/i18n.mjs';
 import { width, height, defaultBrand, layouts, fonts, drawCover, readImage, resizeImage, imageColors } from './thumbnail-art.mjs';
 import { loadStudio, saveStudio } from './thumbnail-storage.mjs';
 import { createLayerEditor } from './thumbnail-editor.mjs';

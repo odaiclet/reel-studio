@@ -110,6 +110,20 @@ Copy `.env.example` to `.env` only if it does not exist. Edit it locally and res
 - **Photo editor** uses `OPENAI_API_KEY`. Generating an edit sends the selected photo and instructions to [OpenAI](https://developers.openai.com/api/reference/resources/images/methods/edit) and may incur charges. Set `OPENAI_IMAGE_MODEL` to a model available to your account.
 - If the port is busy, stop the other instance or add `PORT=4174` to `.env`. Open the URL printed in the terminal. A different port has separate browser storage.
 
+## Estructura del proyecto · Project structure
+
+| Carpeta · Folder | Español | English |
+| --- | --- | --- |
+| [client](client/) | Entrada de la app, navegación y estilos globales | App entry point, navigation and global styles |
+| [discovery](client/discovery/) | Búsqueda y seguimiento de creadores | Search and creator watchlist |
+| [library](client/library/) | Reels guardados y métricas | Saved Reels and metrics |
+| [planner](client/planner/) | Plan semanal, prompts y exportación | Weekly plans, prompts and export |
+| [thumbnails](client/thumbnails/) | Portadas, capas y almacenamiento | Cover design, layers and storage |
+| [photo-editor](client/photo-editor/) | Edición de fotos | Photo editing |
+| [shared](client/shared/) | Traducciones y componentes comunes | Translations and shared UI |
+| [server](server/) | Servidor local e integraciones con Meta y OpenAI | Local server and Meta and OpenAI integrations |
+| [test](test/) | Pruebas con `npm run check` | Checks run by `npm run check` |
+
 ---
 
-Created by [Odaiclet](https://www.instagram.com/odaiclet/) · [Caveat license](fonts/caveat-OFL.txt) · [DynaPuff license](fonts/dynapuff-OFL.txt)
+Created by [Odaiclet](https://www.instagram.com/odaiclet/) · [Caveat license](client/fonts/caveat-OFL.txt) · [DynaPuff license](client/fonts/dynapuff-OFL.txt)

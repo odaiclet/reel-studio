@@ -1,4 +1,4 @@
-import { t } from './i18n.mjs';
+import { t } from '../shared/i18n.mjs';
 
 export const cocoa = '#3a2a22';
 export const cream = '#f6e9d9';

@@ -1,4 +1,4 @@
-import { t } from './i18n.mjs';
+import { t } from '../shared/i18n.mjs';
 import { width, height } from './thumbnail-art.mjs';
 import { isOda } from './thumbnail-styles.mjs';
 import { layerLabel, textLabels } from './thumbnail-layers.mjs';

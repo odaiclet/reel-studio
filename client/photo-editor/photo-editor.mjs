@@ -1,7 +1,7 @@
-import { t } from './i18n.mjs';
-import { readImage } from './thumbnail-art.mjs';
-import { loadStudio, saveStudio } from './thumbnail-storage.mjs';
-import { usePhotoInCover } from './thumbnails.mjs';
+import { t } from '../shared/i18n.mjs';
+import { readImage } from '../thumbnails/thumbnail-art.mjs';
+import { loadStudio, saveStudio } from '../thumbnails/thumbnail-storage.mjs';
+import { usePhotoInCover } from '../thumbnails/thumbnails.mjs';
 
 const storageKey = 'photo-editor';
 const maxImage = 10 * 1024 * 1024;

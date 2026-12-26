@@ -1,10 +1,12 @@
-import { t, uiLanguage, setLanguage } from './i18n.mjs';
-import {
-  pillars, slots, currentPillar, formats, languages, reelURL, reelKey, analysis, draftPlan,
-  scriptPrompt, scriptLengths, scriptLanguages, monday, shiftDate
-} from './model.mjs';
-import { mountThumbnails } from './thumbnails.mjs';
-import { mountPhotoEditor } from './photo-editor.mjs';
+import { t, uiLanguage, setLanguage } from './shared/i18n.mjs';
+import { dateLabel, escape, selected, setFormats } from './shared/ui.mjs';
+import { discoverView, searchLinks, searchURL } from './discovery/view.mjs';
+import { pillars, currentPillar, formats, languages, reelURL, reelKey } from './library/reels.mjs';
+import { libraryCards, libraryView } from './library/view.mjs';
+import { blankPlan, slots, draftPlan, scriptPrompt, scriptLengths, scriptLanguages, monday, shiftDate } from './planner/model.mjs';
+import { planView, exportPlan } from './planner/view.mjs';
+import { mountThumbnails } from './thumbnails/thumbnails.mjs';
+import { mountPhotoEditor } from './photo-editor/photo-editor.mjs';
 
 const workspace = document.querySelector('#workspace');
 const dialog = document.querySelector('#editor');
@@ -26,30 +28,14 @@ const session = {
   week: monday(), filter: '', sort: 'fit', query: '', tag: '', results: [], connected: false,
   loading: false, creatorStatus: ''
 };
-const escape = value => String(value ?? '').replace(/[&<>"']/g, char =>
-  ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[char]);
-let number;
-let date;
-const dateLabel = iso => date.format(new Date(iso + 'T12:00:00Z'));
-const external = (url, label, cls = '') =>
-  `<a class="${cls}" href="${escape(url)}" target="_blank" rel="noopener noreferrer">${escape(t(label))} ↗</a>`;
-const searchURL = topic => 'https://www.google.com/search?' + new URLSearchParams({
-  q: `site:instagram.com/reel/ ${topic}`
-});
-const instagramSearch = topic => 'https://www.instagram.com/explore/search/keyword/?' + new URLSearchParams({ q: topic });
-const selected = (value, list) => list.map(option =>
-  `<option value="${escape(option)}" ${option === value ? 'selected' : ''}>${escape(t(option))}</option>`).join('');
 const page = () => ['library', 'plan', 'thumbnails', 'thumbnails/photo-editor'].includes(location.hash.slice(1)) ? location.hash.slice(1) : 'discover';
 const savedReel = url => data.reels.find(reel => reelKey(reel.url) === reelKey(url));
-const blankPlan = () => slots.map((_, i) => ({ pillar: pillars[i], status: 'Draft' }));
 let pendingCover;
 
 let noticeTimer;
 function applyLanguage(value) {
   setLanguage(value);
-  const locale = uiLanguage === 'es' ? 'es-US' : 'en-US';
-  number = new Intl.NumberFormat(locale, { notation: 'compact', maximumFractionDigits: 1 });
-  date = new Intl.DateTimeFormat(locale, { month: 'short', day: 'numeric', timeZone: 'UTC' });
+  setFormats(uiLanguage);
   document.querySelector('#ui-language').value = uiLanguage;
   document.querySelectorAll('[data-ui]').forEach(node => { node.textContent = t(node.dataset.ui); });
   document.querySelectorAll('[data-ui-label]').forEach(node => node.setAttribute('aria-label', t(node.dataset.uiLabel)));
@@ -80,146 +66,6 @@ function changed(message) {
   announce(persisted ? message : 'Browser storage is unavailable. Your changes are only in this tab.');
 }
 
-function header(title, description) {
-  return `<header class="page-heading"><h1>${t(title)}</h1><p class="intro">${t(description)}</p></header>`;
-}
-
-function discoverView() {
-  const niche = data.profile.niche;
-  const queries = ['Beginner tips', 'Common mistakes', 'Behind the scenes', 'Before / after']
-    .map(label => [niche, t(label)].filter(Boolean).join(' '));
-  return header('Find your next Reel idea.', 'Explore your niche, save the formats that work, and turn them into ideas you can film.') + `
-    <div class="discovery-layout">
-      <div class="stack">
-        <section class="panel search-panel">
-          <h2>${t("Search by topic")}</h2>
-          <form id="search-form" class="row-form">
-            <input name="query" aria-label="${t("Search topic")}" placeholder="${t("Try easy recipes")}" value="${escape(session.query)}" maxlength="180" required>
-            <button class="button primary">${t("Find reels")}</button>
-          </form>
-          <div id="search-links">${searchLinks()}</div>
-          <div class="profile-row"><h3>${t("Searches for your niche")}</h3>
-            <button class="button secondary" data-action="profile">${t("Studio profile")}</button></div>
-          <div class="chips">${queries.map(query =>
-            `<button class="chip" data-action="query" data-value="${escape(query)}">${escape(query)}</button>`).join('')}</div>
-          ${session.connected ? `<form id="hashtag-form" class="row-form hashtag-form">
-            <input name="tag" aria-label="${t("Instagram hashtag")}" placeholder="#reels" value="${escape(session.tag)}" maxlength="101" required>
-            <button class="button secondary" ${session.loading ? 'disabled' : ''}>${t("Fetch recent videos")}</button>
-          </form>` : ''}
-        </section>
-        ${session.results.length ? `<section class="panel"><h2>${t("Recent videos")}</h2>
-          <div class="card-list">${session.results.map(reel => reelCard(reel, true)).join('')}</div></section>` : ''}
-      </div>
-      <aside class="stack">
-        <section class="panel watchlist">
-          <h2>${t("Creator watchlist")}</h2>
-          <p class="muted">${t("Browse a creator’s Reels or fetch their recent videos through Meta.")}</p>
-          <form id="creator-form" class="row-form">
-            <input aria-label="${t("Instagram username")}" name="handle" placeholder="${t("@username")}" maxlength="31" required>
-            <button class="button secondary">${t("Add")}</button>
-          </form>
-          <ul>${data.creators.map(handle => `<li>
-            ${external(`https://www.instagram.com/${handle}/reels/`, '@' + handle)}
-            <div class="watch-actions">
-              ${session.connected ? `<button class="text-button" data-action="fetch" data-value="${escape(handle)}" ${session.loading ? 'disabled' : ''}>${t("Fetch")}</button>` : ''}
-              <button class="remove" data-action="remove-creator" data-value="${escape(handle)}" aria-label="${escape(t('Remove @{handle}', { handle }))}">×</button>
-            </div></li>`).join('')}</ul>
-          <p class="micro" id="meta-status" role="status">${escape(t(session.creatorStatus || (session.connected ? 'Meta discovery configured' : 'Meta discovery is optional. Profile links open in Instagram.'), session.creatorStatusValues))}</p>
-        </section>
-        <section class="plan-preview">
-          <h2>${t("Your posting rhythm")}</h2>
-          <ol>${slots.map(([, day], i) => `<li><span>${t(day)}</span><strong>${escape(i === 2 ? t('Opinion') + ' / ' + t('News') : t(pillars[i]))}</strong></li>`).join('')}</ol>
-          <a href="#plan">${t("Open weekly plan →")}</a>
-        </section>
-      </aside>
-    </div>`;
-}
-
-function searchLinks() {
-  return session.query ? `<div class="search-links">
-    ${external(searchURL(session.query), 'Indexed Reels on Google')}
-    ${external(instagramSearch(session.query), 'Search in Instagram')}
-  </div>` : '';
-}
-
-function metric(label, value) {
-  return `<span><strong>${value == null ? '—' : number.format(value)}</strong> ${t(label)}</span>`;
-}
-
-function reelCard(reel, candidate = false) {
-  const { rate } = analysis(reel);
-  const id = escape(reelKey(reel.url));
-  return `<article class="reel-card">
-    <div class="reel-title"><div><p class="micro">${escape([reel.creator && '@' + reel.creator, t(reel.pillar), reel.language && reel.language !== 'Unknown' ? t(reel.language) : '', reel.published].filter(Boolean).join(' · '))}</p>
-    <h3>${escape(reel.title)}</h3></div>${external(reel.url, 'Watch', 'watch-link')}</div>
-    <div class="metrics">${metric('views', reel.views)}${metric('likes', reel.likes)}${metric('comments', reel.comments)}
-      ${rate == null ? '' : `<span><strong>${(rate * 100).toFixed(1)}%</strong> ${t("interactions / views")}</span>`}
-      ${reel.fit ? `<span><strong>${reel.fit}/5</strong> ${t("niche fit")}</span>` : ''}</div>
-    ${reel.hook ? `<p><b>${t("Hook")}</b> ${escape(reel.hook)}</p>` : ''}
-    ${reel.notes ? `<p><b>${t("What works")}</b> ${escape(reel.notes)}</p>` : ''}
-    ${reel.angle ? `<p><b>${t("Your angle")}</b> ${escape(reel.angle)}</p>` : ''}
-    ${candidate && reel.caption ? `<details><summary>${t("Caption")}</summary><p>${escape(reel.caption)}</p></details>` : ''}
-    <div class="card-actions">${candidate
-      ? savedReel(reel.url) ? `<span class="micro">${t("Saved")}</span>` : `<button class="button secondary" data-action="import" data-value="${id}">${t("Save to library")}</button>`
-      : `<button class="button secondary" data-action="edit" data-value="${id}">${t("Edit analysis")}</button>
-         <button class="text-button" data-action="use" data-value="${id}">${t("Use in plan →")}</button>`}</div>
-  </article>`;
-}
-
-function libraryView() {
-  return header('Saved reels', 'Capture the hook, the evidence you can see, and an original angle for your audience.') + `
-    <section class="panel">
-      <div class="library-controls">
-        <input id="filter" type="search" placeholder="${t("Filter saved reels")}" aria-label="${t("Filter saved reels")}" value="${escape(session.filter)}">
-        <label>${t("Sort by")} <select id="sort">${selected(session.sort, ['fit', 'views', 'newest'])}</select></label>
-      </div>
-      <div id="reels" class="card-list">${libraryCards()}</div>
-    </section>`;
-}
-
-function libraryCards() {
-  const filter = session.filter.trim().toLocaleLowerCase();
-  const reels = data.reels.filter(reel => [reel.title, reel.creator, reel.pillar, reel.language, reel.format, reel.angle, reel.notes]
-    .some(value => value?.toLocaleLowerCase().includes(filter)));
-  if (session.sort === 'fit') reels.sort((a, b) => (b.fit ?? 0) - (a.fit ?? 0));
-  if (session.sort === 'views') reels.sort((a, b) => (b.views ?? -1) - (a.views ?? -1));
-  if (session.sort === 'newest') reels.sort((a, b) => (b.published || b.added).localeCompare(a.published || a.added));
-  if (reels.length) return reels.map(reel => reelCard(reel)).join('');
-  return data.reels.length ? `<p class="empty">${t("No reels match this filter.")}</p>`
-    : `<div class="empty"><p>${t("No saved reels yet.")}</p><a href="#discover">${t("Find reels for your niche →")}</a></div>`;
-}
-
-function planView() {
-  const plan = data.plans[session.week];
-  return header('Plan your week', 'Pick your Reel ideas and build a script prompt you can paste into your AI.') + `
-    <div class="planner-bar">
-      <div class="week-control">
-        <button class="button secondary" data-action="week" data-value="-7" aria-label="${t("Previous week")}">←</button>
-        <strong>${dateLabel(session.week)} – ${dateLabel(shiftDate(session.week, 6))}, ${shiftDate(session.week, 6).slice(0, 4)}</strong>
-        <button class="button secondary" data-action="week" data-value="7" aria-label="${t("Next week")}">→</button>
-      </div>
-      <div class="card-actions">
-        <button class="button primary" data-action="generate" ${plan && !plan.some(post => !post.idea) ? 'disabled' : ''}>${t(plan ? 'Fill empty slots' : 'Build a draft')}</button>
-        <button class="button secondary" data-action="export" ${plan?.some(post => post.idea?.trim()) ? '' : 'disabled'}>${t("Export Markdown")}</button>
-      </div>
-    </div>
-    <div class="week-grid">${(plan || blankPlan()).map((post, i) => `<article class="panel day-card">
-      <p class="kicker">${t(slots[i][1])} · ${dateLabel(shiftDate(session.week, slots[i][0]))}</p>
-      <p class="pill">${escape(t(post.pillar))}</p>
-      <h2>${escape(post.idea || t('Open slot'))}</h2>
-      ${post.idea ? `<dl>
-        <dt>${t("Status")}</dt><dd>${escape(t(post.status || 'Draft'))}</dd>
-        ${post.takeaway ? `<dt>${t("Viewer takeaway")}</dt><dd>${escape(post.takeaway)}</dd>` : ''}
-        ${post.proof ? `<dt>${t("What to show")}</dt><dd>${escape(post.proof)}</dd>` : ''}
-      </dl>` : ''}
-      ${reelURL(post.source) ? external(post.source, 'Source video') : ''}
-      <div class="card-actions day-actions">
-        <button class="button secondary" data-action="slot" data-value="${i}">${t(post.idea ? 'Build script prompt' : 'Add an idea')}</button>
-        ${post.idea ? `<button class="text-button" data-action="cover-brief" data-value="${i}">${t("Create cover →")}</button>` : ''}
-      </div>
-    </article>`).join('')}</div>`;
-}
-
 function render() {
   const current = page();
   const studioName = data.profile.name || 'Reel Studio';
@@ -232,7 +78,9 @@ function render() {
   });
   workspace.innerHTML = (storageIssue ? `<p class="storage-warning" role="status">${t("Browser storage is unavailable. Changes may be lost on reload.")}</p>` : '') +
     ({
-      discover: discoverView, library: libraryView, plan: planView,
+      discover: () => discoverView(data, session, savedReel),
+      library: () => libraryView(data, session),
+      plan: () => planView(data, session),
       thumbnails: () => '<div id="thumbnail-studio"></div>',
       'thumbnails/photo-editor': () => '<div id="photo-editor"></div>'
     })[current]();
@@ -374,25 +222,6 @@ function chooseSlot(reel) {
     `, `<button class="button primary">${t("Build script prompt")}</button>`);
 }
 
-function exportPlan() {
-  const plan = data.plans[session.week];
-  if (!plan) return;
-  const sections = plan.flatMap((post, index) => post.idea ? [[
-    `## ${t(slots[index][1])} · ${shiftDate(session.week, slots[index][0])}`,
-    post.idea, `${t('Pillar')}: ${t(post.pillar)}`, `${t('Status')}: ${t(post.status || 'Draft')}`,
-    `${t('Spanish hook')}: ${post.hook || t('To write')}`, `${t('English hook')}: ${post.english || t('To write')}`,
-    `${t('What to film')}: ${post.proof || t('To plan')}`, `CTA: ${post.cta || t('To write')}`,
-    reelURL(post.source) ? `${t('Source video')}: ${post.source}` : '',
-    `### ${t('Script prompt')}\n\n${scriptPrompt(post, data.profile)}`
-  ].filter(Boolean).join('\n\n')] : []);
-  const url = URL.createObjectURL(new Blob([`# ${t('Reel plan · Week of')} ${session.week}\n\n`, sections.join('\n\n'), '\n'], { type: 'text/markdown' }));
-  const link = document.createElement('a');
-  link.href = url;
-  link.download = `reel-plan-${session.week}.md`;
-  link.click();
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
-}
-
 async function fetchVideos(path, params, label) {
   session.loading = true;
   session.results = [];
@@ -485,13 +314,13 @@ document.addEventListener('click', event => {
       changed('Weekly draft saved.');
       break;
     }
-    case 'export': exportPlan(); break;
+    case 'export': exportPlan(data, session); break;
   }
 });
 
 function setQuery(query) {
   session.query = query.trim();
-  document.querySelector('#search-links').innerHTML = searchLinks();
+  document.querySelector('#search-links').innerHTML = searchLinks(session);
   document.querySelector('#search-links a')?.focus();
 }
 
@@ -590,7 +419,7 @@ document.addEventListener('input', event => {
   }
   if (event.target.id !== 'filter') return;
   session.filter = event.target.value;
-  document.querySelector('#reels').innerHTML = libraryCards();
+  document.querySelector('#reels').innerHTML = libraryCards(data, session);
 });
 document.addEventListener('change', event => {
   if (event.target.id === 'ui-language') {
@@ -599,7 +428,7 @@ document.addEventListener('change', event => {
   }
   if (event.target.id !== 'sort') return;
   session.sort = event.target.value;
-  document.querySelector('#reels').innerHTML = libraryCards();
+  document.querySelector('#reels').innerHTML = libraryCards(data, session);
 });
 window.addEventListener('hashchange', render);
 applyLanguage(uiLanguage);
